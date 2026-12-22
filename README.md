@@ -1,3 +1,9 @@
-Run using
+Run using<br>
+```
 python ui/server.py
-Open http://127.0.0.1:8765 in browser
+```
+Open the address
+```
+http://127.0.0.1:8765
+```
+ in browser
