@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LifeDex - Universal Life Encyclopedia</title>
+  <style>
+    :root {
+      --bg: #080d18;
+      --panel: #10192b;
+      --panel-2: #060a12;
+      --text: #e6edf7;
+      --muted: #8fa3bf;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --warn: #fbbf24;
+      --border: #22324d;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); }
+    header {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      padding: 10px 14px; background: var(--panel-2); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 20;
+    }
+    h1 { margin: 0; font-size: 1.15rem; color: var(--accent); }
+    input, select, button, a.btn {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 10px; font-size: 0.84rem; text-decoration: none; cursor: pointer;
+    }
+    button:hover:not(:disabled), a.btn:hover { border-color: var(--accent); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .k-bar {
+      display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px;
+      background: #0c1424; border-bottom: 1px solid var(--border);
+    }
+    .bb-bar {
+      display: none; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 14px;
+      background: #091726; border-bottom: 1px solid var(--border);
+    }
+    .bb-bar.open { display: flex; }
+    .k-pill {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 999px;
+      padding: 4px 10px; font-size: 0.78rem; color: var(--muted); cursor: pointer;
+    }
+    .k-pill.active { border-color: var(--accent); color: var(--text); background: #142744; }
+    .layout { display: grid; grid-template-columns: 340px 1fr; min-height: calc(100vh - 96px); }
+    aside { border-right: 1px solid var(--border); padding: 12px; overflow-y: auto; max-height: calc(100vh - 96px); }
+    main { padding: 18px 22px; overflow-y: auto; max-height: calc(100vh - 96px); }
+    .pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 11px; margin-bottom: 7px; cursor: pointer;
+    }
+    .card.active { border-color: var(--accent); background: #162946; }
+    .card-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+    .muted { color: var(--muted); font-size: 0.81rem; }
+    .dossier-grid { display: grid; grid-template-columns: 400px 1fr; gap: 18px; align-items: start; }
+    .hero-img { width: 100%; height: 265px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border); background: var(--panel-2); cursor: zoom-in; display: block; }
+    .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 8px; }
+    .gallery-grid img { width: 100%; height: 84px; object-fit: cover; border-radius: 8px; border: 2px solid var(--border); background: var(--panel-2); cursor: pointer; display: block; }
+    .gallery-grid img.selected { border-color: var(--accent); }
+    .section { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-top: 14px; }
+    .section-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { background: var(--panel-2); border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px; font-size: 0.78rem; }
+    .tree-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .tree-node { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 0.81rem; cursor: pointer; }
+    .tree-node.current { border-color: var(--accent-2); color: var(--accent-2); font-weight: 600; }
+    .guild-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 10px; }
+    .guild-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .edge-item { padding: 6px 8px; border-radius: 8px; background: var(--panel); border: 1px solid var(--border); margin-top: 6px; font-size: 0.82rem; }
+    .edge-item.clickable { cursor: pointer; }
+    .kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px; margin-top: 10px; }
+    .kpi { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+    .kpi strong { display: block; font-size: 0.94rem; margin-top: 2px; }
+    .meter { height: 5px; border-radius: 999px; background: var(--panel-2); overflow: hidden; margin-top: 5px; }
+    .meter > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+    table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; font-size: 0.82rem; vertical-align: top; }
+    pre.raw-json { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 0.78rem; overflow: auto; max-height: 440px; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; background: #0ea5e92b; color: #7dd3fc; font-size: 0.72rem; }
+    .badge-ext { background: #f59e0b2b; color: #fcd34d; }
+    .lightbox { position: fixed; inset: 0; background: #000c; display: none; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 92vw; max-height: 88vh; border-radius: 12px; border: 2px solid var(--accent); }
+    @media (max-width: 980px) { .layout, .dossier-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>LifeDex</h1>
+    <button id="backBtn">&larr;</button>
+    <button id="fwdBtn">&rarr;</button>
+    <select id="sourceSelect" title="Choose catalog source">
+      <option value="curated">Curated (lifedex.db)</option>
+      <option value="backbone">COL XR Backbone (all)</option>
+    </select>
+    <input id="searchInput" type="search" placeholder="Search life forms..." style="width:200px;" />
+    <select id="sortSelect">
+      <option value="name">Sort: Name A-Z</option>
+      <option value="name_desc">Sort: Name Z-A</option>
+      <option value="completeness_desc">Sort: Most complete</option>
+      <option value="size_desc">Sort: Largest first</option>
+      <option value="size_asc">Sort: Smallest first</option>
+      <option value="rank">Sort: Rank (COL XR)</option>
+      <option value="kingdom">Sort: Kingdom (COL XR)</option>
+      <option value="extinct_first">Sort: Extinct first</option>
+    </select>
+    <label class="muted"><input type="checkbox" id="extinctToggle" checked /> Extinct</label>
+    <label class="muted"><input type="checkbox" id="offlineToggle" /> Offline</label>
+    <button id="jargonBtn">Plain English: ON</button>
+    <input id="gbifQueryInput" type="text" placeholder="GBIF clade (e.g. Mammalia)" style="width:145px;" />
+    <button id="gbifImportBtn">Import GBIF</button>
+    <button id="clearCacheBtn">Clear cache</button>
+    <span id="statusText" class="muted"></span>
+  </header>
+
+  <div id="kingdomBar" class="k-bar"></div>
+  <div id="backboneBar" class="bb-bar">
+    <select id="bbKingdomSelect"><option value="">Kingdom: Any</option></select>
+    <select id="bbRankSelect"><option value="">Rank: Any</option></select>
+    <select id="bbStatusSelect"><option value="">Status: Any</option></select>
+    <input id="bbAuthInput" type="text" placeholder="Author (e.g. Linnaeus)" style="width:155px;" />
+    <input id="bbLineageInput" type="text" placeholder="Lineage (e.g. Chordata)" style="width:165px;" />
+    <label class="muted"><input type="checkbox" id="bbLinksToggle" /> Has ecological links</label>
+    <button id="bbResetFiltersBtn">Reset filters</button>
+  </div>
+
+  <div class="layout">
+    <aside>
+      <div class="pager">
+        <button id="prevPageBtn" disabled>Prev</button>
+        <span id="pageInfo" class="muted">Page 1</span>
+        <button id="nextPageBtn" disabled>Next</button>
+      </div>
+      <div id="listPanel"></div>
+    </aside>
+    <main>
+      <div id="dossierPanel" class="muted">Select a life form to inspect.</div>
+      <div id="compareSection" class="section" style="display:none;">
+        <div class="section-title">
+          <strong>Side-by-Side Comparison (up to 4)</strong>
+          <button id="clearCompareBtn">Clear pins</button>
+        </div>
+        <div id="compareTable"></div>
+      </div>
+      <div id="batchesSection" class="section">
+        <div class="section-title"><strong>Database &amp; Backbone Status</strong></div>
+        <div id="backboneSummary" class="muted" style="margin-bottom:8px;">Checking backbone.db...</div>
+        <div id="batchesBox" class="muted">Loading batches...</div>
+      </div>
+    </main>
+  </div>
+
+  <div id="lightbox" class="lightbox" onclick="this.classList.remove('open')">
+    <img id="lightboxImg" alt="Zoomed preview" />
+  </div>
+
+  <script>
+    const GLOSS = {
+      prokaryote: "single-cell without nucleus",
+      eukaryote_anucleate: "mature cell lacking nucleus",
+      autotroph: "makes own food",
+      herbivore: "eats plants",
+      carnivore: "eats animals",
+      omnivore: "eats plants & animals",
+      saprotroph: "feeds on decaying matter",
+      symbiont: "close ecological partnership",
+      host_parasite: "host / parasite link",
+      marine: "ocean / saltwater",
+      freshwater: "rivers / lakes",
+      terrestrial: "land",
+      aerial_arboreal: "air / canopy",
+      host_internal: "inside another organism"
+    };
+
+    const BACKBONE_PAGE_SIZE = 100;
+    let plainMode = true;
+    let activeKingdom = "";
+    let currentEntry = null;
+    let currentDossier = null;
+    let rawJsonMode = false;
+    let historyStack = [];
+    let historyIndex = -1;
+    let pinnedIds = [];
+    let backboneOffset = 0;
+    let backboneTotal = 0;
+    let facetsLoaded = false;
+    let galleryGen = 0;
+    let namesGen = 0;
+    let galleryAbort = null;
+    let namesAbort = null;
+    let allNamesRows = [];
+
+    const $ = (id) => document.getElementById(id);
+    const gloss = (tok) => (plainMode && GLOSS[tok] ? `${tok} (${GLOSS[tok]})` : tok);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+
+    function currentSource() {
+      return $("sourceSelect").value;
+    }
+
+    function openEntry(source, id, record = true) {
+      currentEntry = { source, id };
+      if (record) {
+        historyStack = historyStack.slice(0, historyIndex + 1);
+        historyStack.push({ source, id });
+        historyIndex = historyStack.length - 1;
+      }
+      renderListHighlight();
+      if (source === "backbone") loadBackboneDossier(id);
+      else loadCuratedDossier(id);
+    }
+
+    function renderListHighlight() {
+      document.querySelectorAll("#listPanel .card").forEach((el) => {
+        const match = currentEntry
+          && el.dataset.source === currentEntry.source
+          && String(el.dataset.id) === String(currentEntry.id);
+        el.classList.toggle("active", Boolean(match));
+      });
+    }
+
+    async function ensureBackboneFacets() {
+      if (facetsLoaded) return;
+      try {
+        const res = await fetch("/api/backbone/facets");
+        const f = await res.json();
+        const fill = (selId, label, vals) => {
+          const sel = $(selId);
+          const cur = sel.value;
+          sel.innerHTML = `<option value="">${label}: Any</option>` + (vals || []).map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+          if (cur) sel.value = cur;
+        };
+        fill("bbKingdomSelect", "Kingdom", f.kingdoms);
+        fill("bbRankSelect", "Rank", f.ranks);
+        fill("bbStatusSelect", "Status", f.statuses);
+        facetsLoaded = true;
+      } catch (_) {}
+    }
+
+    function renderOverviewPanels(ov) {
+      const counts = ov?.kingdom_counts || [];
+      const total = ov?.total_taxa ?? 0;
+      const pills = [
+        `<button class="k-pill ${activeKingdom === "" ? "active" : ""}" data-k="">All (${total})</button>`,
+        ...counts.map((c) =>
+          `<button class="k-pill ${activeKingdom === c.kingdom_group ? "active" : ""}" data-k="${esc(c.kingdom_group)}">${esc(c.kingdom_group)} (${c.cnt})</button>`
+        )
+      ];
+      $("kingdomBar").innerHTML = pills.join("");
+      $("kingdomBar").querySelectorAll(".k-pill").forEach((btn) => {
+        btn.onclick = () => {
+          activeKingdom = btn.dataset.k || "";
+          $("sourceSelect").value = "curated";
+          loadList();
+        };
+      });
+
+      const bb = ov?.backbone || {};
+      $("backboneSummary").textContent = bb.attached
+        ? `COL XR Backbone attached (${bb.size_mb} MB) · ${Number(bb.taxa || 0).toLocaleString()} taxa · ${Number(bb.properties || 0).toLocaleString()} properties · ${Number(bb.interactions || 0).toLocaleString()} interactions`
+        : `COL XR Backbone not attached yet (run importer\\import_col_xr.py to create data\\backbone.db).`;
+
+      const batches = ov?.batches || [];
+      $("batchesBox").innerHTML = batches.length
+        ? `<table><thead><tr><th>Batch</th><th>Source</th><th>Params</th><th>Added</th><th>Time</th></tr></thead><tbody>${
+            batches.map((b) => `<tr><td>${b.id}</td><td>${esc(b.source)}</td><td>${esc(b.query_params || "")}</td><td>+${b.imported_count}</td><td class="muted">${esc(b.created_at)}</td></tr>`).join("")
+          }</tbody></table>`
+        : '<div class="muted">No import batches recorded.</div>';
+    }
+
+    async function loadList() {
+      const source = currentSource();
+      const q = $("searchInput").value.trim();
+      const extinct = $("extinctToggle").checked ? "1" : "0";
+      const sort = $("sortSelect").value;
+
+      if (source === "backbone") {
+        $("backboneBar").classList.add("open");
+        $("kingdomBar").style.opacity = "0.55";
+        await ensureBackboneFacets();
+
+        const params = new URLSearchParams({
+          q,
+          kingdom: $("bbKingdomSelect").value,
+          rank: $("bbRankSelect").value,
+          status: $("bbStatusSelect").value,
+          auth: $("bbAuthInput").value.trim(),
+          lineage: $("bbLineageInput").value.trim(),
+          has_interactions: $("bbLinksToggle").checked ? "1" : "0",
+          sort,
+          extinct,
+          limit: String(BACKBONE_PAGE_SIZE),
+          offset: String(backboneOffset)
+        });
+        const res = await fetch(`/api/backbone/taxa?${params}`);
+        const data = await res.json();
+        const items = data.items || [];
+        backboneTotal = Number(data.total || 0);
+        const hasMore = Boolean(data.has_more);
+
+        const ovRes = await fetch("/api/overview");
+        const ov = await ovRes.json();
+        renderOverviewPanels(ov);
+
+        const pageNum = Math.floor(backboneOffset / BACKBONE_PAGE_SIZE) + 1;
+        const pageCount = Math.max(1, Math.ceil(backboneTotal / BACKBONE_PAGE_SIZE));
+        $("pageInfo").textContent = `Page ${pageNum}${hasMore ? "+" : `/${pageCount}`} (${backboneTotal.toLocaleString()})`;
+        $("prevPageBtn").disabled = backboneOffset <= 0;
+        $("nextPageBtn").disabled = !hasMore && (backboneOffset + BACKBONE_PAGE_SIZE >= backboneTotal);
+
+        $("listPanel").innerHTML = items.map((t) => `
+          <div class="card" data-source="backbone" data-id="${esc(t.col_id)}" onclick="openEntry('backbone', '${esc(t.col_id)}')">
+            <div class="card-top">
+              <strong><em>${esc(t.scientific_name)}</em></strong>
+              <span class="badge ${t.is_extinct ? "badge-ext" : ""}">${t.is_extinct ? "Extinct" : esc(t.kingdom_group)}</span>
+            </div>
+            <div class="muted">${esc(t.taxon_rank || "taxon")} &middot; ${esc(t.authorship || "no author")} &middot; ${t.completeness ?? 0}%</div>
+          </div>
+        `).join("") || '<div class="muted">No COL XR taxa match these filters.</div>';
+
+        renderListHighlight();
+        updateStatus(`COL XR: showing ${items.length} (offset ${backboneOffset.toLocaleString()})`);
+        return;
+      }
+
+      $("backboneBar").classList.remove("open");
+      $("kingdomBar").style.opacity = "1";
+      const params = new URLSearchParams({
+        q,
+        kingdom: activeKingdom,
+        sort,
+        extinct,
+        limit: "5000"
+      });
+      const res = await fetch(`/api/taxa?${params}`);
+      const data = await res.json();
+      const items = data.items || [];
+      const ov = data.overview || {};
+      renderOverviewPanels(ov);
+
+      $("pageInfo").textContent = `Curated (${items.length})`;
+      $("prevPageBtn").disabled = true;
+      $("nextPageBtn").disabled = true;
+
+      $("listPanel").innerHTML = items.map((t) => `
+        <div class="card" data-source="curated" data-id="${t.id}" onclick="openEntry('curated', ${t.id})">
+          <div class="card-top">
+            <strong>${esc(t.common_name_en)}</strong>
+            <span class="badge ${t.is_extinct ? "badge-ext" : ""}">${t.is_extinct ? "Extinct" : esc(t.kingdom_group)}</span>
+          </div>
+          <div class="muted"><em>${esc(t.scientific_name)}</em> &middot; ${t.completeness ?? 0}% complete</div>
+          <div class="meter"><div style="width:${t.completeness ?? 0}%"></div></div>
+        </div>
+      `).join("") || '<div class="muted">No matching life forms.</div>';
+
+      renderListHighlight();
+      updateStatus(`Showing ${items.length}/${ov.total_taxa ?? 0} curated · ${ov.total_edges ?? 0} links · ${ov.total_facts ?? 0} facts`);
+      if (!currentEntry && items.length) openEntry("curated", items[0].id);
+    }
+
+    function setSafeImage(imgEl, url, gen, onDone) {
+      const fallback = "/data/silhouettes/default.svg";
+      let done = false;
+      const timer = setTimeout(() => {
+        if (!done && gen === galleryGen) {
+          done = true;
+          imgEl.src = fallback;
+          if (onDone) onDone(true);
+        }
+      }, 6500);
+      imgEl.onload = () => {
+        if (gen !== galleryGen) return;
+        clearTimeout(timer);
+        if (imgEl.naturalWidth > 0) {
+          done = true;
+          if (onDone) onDone(false);
+        } else if (!done) {
+          done = true;
+          imgEl.src = fallback;
+          if (onDone) onDone(true);
+        }
+      };
+      imgEl.onerror = () => {
+        if (gen !== galleryGen) return;
+        clearTimeout(timer);
+        if (!done) {
+          done = true;
+          imgEl.src = fallback;
+          if (onDone) onDone(true);
+        }
+      };
+      imgEl.src = url || fallback;
+    }
+
+    function renderEvolutionTree(t, isBackbone) {
+      const anc = (t.ancestors || []).map((a) =>
+        isBackbone
+          ? `<div class="tree-node">${esc(a.common_name_en)} <span class="muted">(${esc(a.kingdom_group)})</span></div>`
+          : `<div class="tree-node" onclick="openEntry('curated', ${a.id})">${esc(a.common_name_en)} <span class="muted">(${esc(a.kingdom_group)})</span></div>`
+      );
+      const cur = `<div class="tree-node current">${esc(t.common_name_en)}</div>`;
+      const ch = (t.children || []).map((c) =>
+        `<div class="tree-node" onclick="${isBackbone ? `openEntry('backbone', '${esc(c.id)}')` : `openEntry('curated', ${c.id})`}">${esc(c.common_name_en)} ${c.is_extinct ? "†" : ""}</div>`
+      );
+      const sibs = (t.siblings || []).map((s) =>
+        `<span class="chip" style="cursor:pointer;" onclick="openEntry('curated', ${s.id})">≈ ${esc(s.common_name_en)}</span>`
+      );
+      const chain = [...anc.map((x) => x + '<span class="muted">&rarr;</span>'), cur, ...(ch.length ? ['<span class="muted">&rarr;</span>', ...ch] : [])];
+      return `
+        ${t.lineage_path ? `<div class="muted" style="margin-bottom:8px;">Lineage: ${esc(t.lineage_path)}</div>` : ""}
+        <div class="tree-flow">${chain.join("")}</div>
+        ${sibs.length ? `<div class="chips" style="margin-top:8px;"><span class="muted">Siblings:</span>${sibs.join("")}</div>` : ""}
+      `;
+    }
+
+    function renderFoodChainGroups(interactions, isBackbone) {
+      const groups = {
+        predator: "Predators", prey: "Prey", scavenger: "Scavengers",
+        symbiont: "Symbionts & Mutualists", host_parasite: "Hosts & Parasites"
+      };
+      const buckets = {};
+      for (const e of interactions || []) {
+        (buckets[e.relation] ||= []).push(e);
+      }
+      const keys = Object.keys(buckets);
+      if (!keys.length) return '<div class="muted">No verified species-level ecological links recorded for this taxon in the database.</div>';
+      return `<div class="guild-grid">` + keys.map((k) => `
+        <div class="guild-card">
+          <strong>${esc(groups[k] || k)}</strong>
+          ${buckets[k].map((e) => {
+            const dots = "●".repeat(e.strength || 2) + "○".repeat(Math.max(0, 3 - (e.strength || 2)));
+            const nav = !isBackbone && Number.isInteger(Number(e.other_id)) ? `onclick="openEntry('curated', ${Number(e.other_id)})"` : "";
+            return `
+              <div class="edge-item ${nav ? "clickable" : ""}" ${nav}>
+                <div><strong>${esc(e.other_name)}</strong> <span class="badge">${esc(e.direction)}</span> <span class="muted">${dots}</span></div>
+                <div class="muted"><em>${esc(e.other_sci)}</em></div>
+                ${e.notes ? `<div class="muted" style="margin-top:3px;">${esc(e.notes)}</div>` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `).join("") + `</div>`;
+    }
+
+    function renderRecordBody(t) {
+      if (rawJsonMode) {
+        return `<pre class="raw-json">${esc(JSON.stringify(t, null, 2))}</pre>`;
+      }
+      const factRows = (t.facts || []).map((f) =>
+        `<tr><td>fact:${esc(f.category)}.${esc(f.fact_key)}</td><td>${esc(f.fact_value)}</td></tr>`
+      ).join("");
+      const traitRows = Object.entries(t.ext_traits_parsed || {}).map(([k, v]) =>
+        `<tr><td>trait:${esc(k)}</td><td>${esc(typeof v === "object" ? JSON.stringify(v) : String(v))}</td></tr>`
+      ).join("");
+      return `
+        <table>
+          <tbody>
+            <tr><td>Source / ID</td><td>${esc(t.source || "lifedex")} / ${esc(t.id)}</td></tr>
+            <tr><td>Parent ID</td><td>${esc(t.parent_id ?? "Root")}</td></tr>
+            <tr><td>Scientific Name</td><td><em>${esc(t.scientific_name)}</em></td></tr>
+            <tr><td>Rank / Domain</td><td>${esc(t.taxon_rank || "species")} / ${esc(t.domain_name || "Unrecorded")}</td></tr>
+            <tr><td>Kingdom Group</td><td>${esc(t.kingdom_group)}</td></tr>
+            <tr><td>Size Range (mm)</td><td>${t.size_min_mm ?? "Unrecorded"} &ndash; ${t.size_max_mm ?? "Unrecorded"}</td></tr>
+            <tr><td>Mass Range (kg)</td><td>${t.mass_kg_min ?? "Unrecorded"} &ndash; ${t.mass_kg_max ?? "Unrecorded"}</td></tr>
+            <tr><td>Lifespan (yr)</td><td>${t.lifespan_years ?? "Unrecorded"}</td></tr>
+            <tr><td>Top Speed</td><td>${t.top_speed_kmh != null ? t.top_speed_kmh + " km/h" : "Unrecorded"}</td></tr>
+            <tr><td>Activity / Reproduction</td><td>${esc(t.activity_cycle || "Unrecorded")} / ${esc(t.reproduction_mode || "Unrecorded")}</td></tr>
+            <tr><td>Habitat Summary</td><td>${esc(t.habitat_summary || "Unrecorded")}</td></tr>
+            <tr><td>Diet Summary</td><td>${esc(t.diet_summary || "Unrecorded")}</td></tr>
+            <tr><td>Era / Period</td><td>${esc(t.era_label || "Unrecorded")}</td></tr>
+            <tr><td>Extinct / Conservation</td><td>${t.is_extinct ? "Yes" : "No"} / ${esc(t.conservation_display)}</td></tr>
+            <tr><td>Ecology Notes</td><td>${esc(t.notes_ecology || "Unrecorded")}</td></tr>
+            ${factRows}
+            ${traitRows}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderDossier(t, isBackbone) {
+      currentDossier = t;
+      const offline = $("offlineToggle").checked;
+      const isPinned = !isBackbone && pinnedIds.includes(t.id);
+      const missingChips = (t.missing_fields || []).map((m) => `<span class="chip" style="opacity:0.75;">missing: ${esc(m)}</span>`).join("");
+
+      $("dossierPanel").innerHTML = `
+        <div class="dossier-grid">
+          <div>
+            <img id="heroImg" class="hero-img" src="/data/silhouettes/default.svg" alt="${esc(t.common_name_en)}" />
+            <div id="mediaCaption" class="muted" style="margin-top:6px;">Prioritizing gallery...</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+              <button id="reloadImgBtn">Reload gallery</button>
+              <a id="googleImgLink" class="btn" href="#" target="_blank" rel="noopener">Search Google Images</a>
+            </div>
+            <div id="galleryGrid" class="gallery-grid"></div>
+          </div>
+          <div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <h2 style="margin:0;">${esc(t.common_name_en)}</h2>
+              <span class="badge ${t.is_extinct ? "badge-ext" : ""}">${t.is_extinct ? "Extinct" : "Living"}</span>
+              <span class="badge">${isBackbone ? "COL XR Backbone" : "Curated"}</span>
+              ${!isBackbone ? `<button onclick="togglePin(${t.id})">${isPinned ? "Unpin compare" : "Pin to compare"}</button>` : ""}
+            </div>
+            <div class="muted"><em>${esc(t.scientific_name)}</em> &middot; ${esc(t.kingdom_group)} &middot; Completeness: ${t.completeness ?? 0}%</div>
+            <p>${esc(t.plain_summary || "Unrecorded")}</p>
+
+            <div class="kpi-strip">
+              <div class="kpi"><span class="muted">Size (mm)</span><strong>${t.size_min_mm ?? "?"}–${t.size_max_mm ?? "?"}</strong></div>
+              <div class="kpi"><span class="muted">Mass (kg)</span><strong>${t.mass_kg_min ?? "?"}–${t.mass_kg_max ?? "?"}</strong></div>
+              <div class="kpi"><span class="muted">Lifespan (yr)</span><strong>${t.lifespan_years ?? "?"}</strong></div>
+              <div class="kpi"><span class="muted">Top Speed</span><strong>${t.top_speed_kmh != null ? t.top_speed_kmh + " km/h" : "?"}</strong></div>
+              <div class="kpi"><span class="muted">Conservation</span><strong>${esc(t.conservation_display)}</strong></div>
+            </div>
+
+            <div class="chips" style="margin-top:10px;">
+              ${(t.habitats || []).map((h) => `<span class="chip">${esc(gloss(h))}</span>`).join("")}
+              ${(t.diets || []).map((d) => `<span class="chip">${esc(gloss(d))}</span>`).join("")}
+              ${(t.eras || []).map((e) => `<span class="chip">${esc(e)}</span>`).join("")}
+              ${missingChips}
+            </div>
+
+            <div class="section">
+              <div class="section-title"><strong>Evolution Tree &amp; Lineage</strong></div>
+              ${renderEvolutionTree(t, isBackbone)}
+            </div>
+
+            <div class="section">
+              <div class="section-title"><strong>Food Chain &amp; Ecological Web</strong></div>
+              ${renderFoodChainGroups(t.interactions, isBackbone)}
+            </div>
+
+            <div class="section">
+              <div class="section-title">
+                <strong>Complete Database Record (${(t.facts || []).length} facts, ${Object.keys(t.ext_traits_parsed || {}).length} traits)</strong>
+                <button id="toggleRawBtn">${rawJsonMode ? "Structured Table" : "Raw DB JSON"}</button>
+              </div>
+              <div id="recordBody">${renderRecordBody(t)}</div>
+            </div>
+
+            <div class="section">
+              <div class="section-title"><strong>All Languages (Wikidata + Pinned)</strong></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <input id="pinLangsInput" value="en,hi,te,es,ja,ar,fr,de" style="flex:1;min-width:180px;" />
+                <button id="saveLangsBtn">Save pinned</button>
+                <input id="namesFilterInput" placeholder="Filter lang or name..." style="width:170px;" />
+              </div>
+              <div id="namesBox" class="muted" style="margin-top:8px;">Loading all languages...</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      $("heroImg").onclick = () => {
+        $("lightboxImg").src = $("heroImg").src;
+        $("lightbox").classList.add("open");
+      };
+      $("toggleRawBtn").onclick = () => {
+        rawJsonMode = !rawJsonMode;
+        $("toggleRawBtn").textContent = rawJsonMode ? "Structured Table" : "Raw DB JSON";
+        $("recordBody").innerHTML = renderRecordBody(currentDossier);
+      };
+      $("reloadImgBtn").onclick = () => fetchGallery(t.scientific_name, t.common_name_en, t.kingdom_group, offline, true);
+      $("saveLangsBtn").onclick = async () => {
+        const langs = $("pinLangsInput").value.split(",").map((s) => s.trim()).filter(Boolean);
+        await fetch("/api/names/pin", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ languages: langs })
+        });
+        fetchNames(t.scientific_name, t.common_name_en, offline, true, langs.join(","));
+      };
+      $("namesFilterInput").oninput = renderNamesTable;
+
+      fetchGallery(t.scientific_name, t.common_name_en, t.kingdom_group, offline, false);
+      fetchNames(t.scientific_name, t.common_name_en, offline, false, "");
+      if (isBackbone) fetchEnrichment(t, offline);
+    }
+
+    async function loadCuratedDossier(id) {
+      const res = await fetch(`/api/taxon/${id}`);
+      if (!res.ok) return;
+      renderDossier(await res.json(), false);
+    }
+
+    async function loadBackboneDossier(colId) {
+      const res = await fetch(`/api/backbone/taxon/${encodeURIComponent(colId)}`);
+      if (!res.ok) return;
+      renderDossier(await res.json(), true);
+    }
+
+    async function fetchEnrichment(t, offline) {
+      const params = new URLSearchParams({ sci: t.scientific_name, offline: offline ? "1" : "0" });
+      try {
+        const res = await fetch(`/api/enrich?${params}`);
+        if (!res.ok) return;
+        const e = await res.json();
+        if (e.summary) {
+          const p = document.querySelector("#dossierPanel p");
+          if (p) p.textContent = e.summary;
+        }
+        if (e.conservation_status) {
+          const kpis = document.querySelectorAll("#dossierPanel .kpi strong");
+          if (kpis.length >= 5) kpis[4].textContent = e.conservation_status;
+        }
+        if (e.common_name_en && t.source === "col_xr") {
+          const h2 = document.querySelector("#dossierPanel h2");
+          if (h2) h2.textContent = `${e.common_name_en} (${t.scientific_name})`;
+        }
+      } catch (_) {}
+    }
+
+    async function fetchGallery(sci, en, kingdom, offline, refresh) {
+      const gen = ++galleryGen;
+      if (galleryAbort) galleryAbort.abort();
+      galleryAbort = new AbortController();
+      const params = new URLSearchParams({ sci, en, kingdom, limit: "9", offline: offline ? "1" : "0", refresh: refresh ? "1" : "0" });
+      try {
+        const res = await fetch(`/api/media/gallery?${params}`, { signal: galleryAbort.signal });
+        const g = await res.json();
+        if (gen !== galleryGen) return;
+        const link = $("googleImgLink");
+        if (link && g.google_images_url) link.href = g.google_images_url;
+
+        const rawItems = g.items || [];
+        const realItems = rawItems.filter((i) => !i.is_fallback_svg);
+        const items = realItems.length ? realItems : rawItems.slice(0, 3);
+        const hero = $("heroImg");
+        const cap = $("mediaCaption");
+        const grid = $("galleryGrid");
+        if (!hero || !cap || !grid) return;
+
+        const firstUrl = items[0]?.proxy_url || items[0]?.thumb_url || "/data/silhouettes/default.svg";
+        setSafeImage(hero, firstUrl, gen, (fb) => {
+          cap.textContent = fb ? "Fallback silhouette" : `${items[0].attribution} (${items[0].source}${g.cached ? ", cached" : ""})`;
+        });
+
+        grid.innerHTML = items.map((it, idx) =>
+          `<img data-idx="${idx}" alt="${esc(sci)} ${idx + 1}" title="${esc(it.attribution)}" class="${idx === 0 ? "selected" : ""}" />`
+        ).join("");
+
+        grid.querySelectorAll("img").forEach((imgEl) => {
+          const it = items[Number(imgEl.dataset.idx)];
+          const url = it.proxy_url || it.thumb_url;
+          setSafeImage(imgEl, url, gen);
+          imgEl.onclick = () => {
+            grid.querySelectorAll("img").forEach((x) => x.classList.remove("selected"));
+            imgEl.classList.add("selected");
+            setSafeImage(hero, url, gen, (fb) => {
+              cap.textContent = fb ? "Fallback silhouette" : `${it.attribution} (${it.source})`;
+            });
+          };
+        });
+      } catch (e) {
+        if (e.name !== "AbortError" && gen === galleryGen) {
+          const cap = $("mediaCaption");
+          if (cap) cap.textContent = "Gallery error · fallback active";
+        }
+      }
+    }
+
+    function renderNamesTable() {
+      const q = ($("namesFilterInput")?.value || "").trim().toLowerCase();
+      const rows = q ? allNamesRows.filter((r) => r.lang.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)) : allNamesRows;
+      const box = $("namesBox");
+      if (!box) return;
+      box.innerHTML = `
+        <div class="muted">Showing ${rows.length} of ${allNamesRows.length} languages (pinned first).</div>
+        <table><thead><tr><th>Lang</th><th>Name</th><th>Source</th><th>Status</th></tr></thead><tbody>
+          ${rows.map((n) => `<tr><td>${esc(n.lang)}</td><td>${esc(n.name)}</td><td class="muted">${esc(n.source)}</td><td>${n.pinned ? '<span class="badge">Pinned</span>' : ""}</td></tr>`).join("")}
+        </tbody></table>
+      `;
+    }
+
+    async function fetchNames(sci, en, offline, refresh, langs) {
+      const gen = ++namesGen;
+      if (namesAbort) namesAbort.abort();
+      namesAbort = new AbortController();
+      const params = new URLSearchParams({ sci, en, all: "1", offline: offline ? "1" : "0", refresh: refresh ? "1" : "0", langs });
+      try {
+        const res = await fetch(`/api/names?${params}`, { signal: namesAbort.signal });
+        const data = await res.json();
+        if (gen !== namesGen) return;
+        allNamesRows = data.names || [];
+        if ($("pinLangsInput") && data.pinned_languages) $("pinLangsInput").value = data.pinned_languages.join(",");
+        renderNamesTable();
+      } catch (e) {
+        if (e.name !== "AbortError" && gen === namesGen) $("namesBox").textContent = "Could not load names.";
+      }
+    }
+
+    async function togglePin(id) {
+      if (pinnedIds.includes(id)) pinnedIds = pinnedIds.filter((x) => x !== id);
+      else if (pinnedIds.length < 4) pinnedIds.push(id);
+      if (!pinnedIds.length) { $("compareSection").style.display = "none"; return; }
+      const res = await fetch(`/api/compare?ids=${pinnedIds.join(",")}`);
+      const data = await res.json();
+      const items = data.items || [];
+      $("compareSection").style.display = "block";
+      $("compareTable").innerHTML = `
+        <table><thead><tr><th>Field</th>${items.map((i) => `<th>${esc(i.common_name_en)}</th>`).join("")}</tr></thead><tbody>
+          <tr><td>Scientific</td>${items.map((i) => `<td><em>${esc(i.scientific_name)}</em></td>`).join("")}</tr>
+          <tr><td>Kingdom</td>${items.map((i) => `<td>${esc(i.kingdom_group)}</td>`).join("")}</tr>
+          <tr><td>Size (mm)</td>${items.map((i) => `<td>${i.size_min_mm ?? "?"}–${i.size_max_mm ?? "?"}</td>`).join("")}</tr>
+          <tr><td>Mass (kg)</td>${items.map((i) => `<td>${i.mass_kg_min ?? "?"}–${i.mass_kg_max ?? "?"}</td>`).join("")}</tr>
+          <tr><td>Lifespan (yr)</td>${items.map((i) => `<td>${i.lifespan_years ?? "?"}</td>`).join("")}</tr>
+          <tr><td>Speed (km/h)</td>${items.map((i) => `<td>${i.top_speed_kmh ?? "?"}</td>`).join("")}</tr>
+          <tr><td>Extinct</td>${items.map((i) => `<td>${i.is_extinct ? "Yes" : "No"}</td>`).join("")}</tr>
+          <tr><td>Diet</td>${items.map((i) => `<td>${esc(i.diet_summary || (i.diets || []).join(", ") || "?")}</td>`).join("")}</tr>
+          <tr><td>Completeness</td>${items.map((i) => `<td>${i.completeness ?? 0}%</td>`).join("")}</tr>
+        </tbody></table>
+      `;
+      if (currentEntry?.source === "curated") loadCuratedDossier(currentEntry.id);
+    }
+
+    async function updateStatus(prefix = "") {
+      const res = await fetch("/api/cache");
+      const s = await res.json();
+      const p = s.proxy ? ` · proxy ${s.proxy.files} (${s.proxy.kb} KB)` : "";
+      $("statusText").textContent = `${prefix ? prefix + " · " : ""}Cache: ${s.media.entries} img, ${s.names.entries} names${p}`;
+    }
+
+    const resetAndLoad = () => { backboneOffset = 0; loadList(); };
+    $("sourceSelect").addEventListener("change", resetAndLoad);
+    $("searchInput").addEventListener("input", resetAndLoad);
+    $("sortSelect").addEventListener("change", resetAndLoad);
+    $("extinctToggle").addEventListener("change", resetAndLoad);
+    $("bbKingdomSelect").addEventListener("change", resetAndLoad);
+    $("bbRankSelect").addEventListener("change", resetAndLoad);
+    $("bbStatusSelect").addEventListener("change", resetAndLoad);
+    $("bbAuthInput").addEventListener("input", resetAndLoad);
+    $("bbLineageInput").addEventListener("input", resetAndLoad);
+    $("bbLinksToggle").addEventListener("change", resetAndLoad);
+    $("bbResetFiltersBtn").addEventListener("click", () => {
+      $("bbKingdomSelect").value = "";
+      $("bbRankSelect").value = "";
+      $("bbStatusSelect").value = "";
+      $("bbAuthInput").value = "";
+      $("bbLineageInput").value = "";
+      $("bbLinksToggle").checked = false;
+      $("searchInput").value = "";
+      resetAndLoad();
+    });
+    $("prevPageBtn").addEventListener("click", () => { backboneOffset = Math.max(0, backboneOffset - BACKBONE_PAGE_SIZE); loadList(); });
+    $("nextPageBtn").addEventListener("click", () => { backboneOffset += BACKBONE_PAGE_SIZE; loadList(); });
+    $("jargonBtn").addEventListener("click", () => {
+      plainMode = !plainMode;
+      $("jargonBtn").textContent = `Plain English: ${plainMode ? "ON" : "OFF"}`;
+      if (currentEntry) openEntry(currentEntry.source, currentEntry.id, false);
+    });
+    $("gbifImportBtn").addEventListener("click", async () => {
+      const query = $("gbifQueryInput").value.trim() || "Mammalia";
+      updateStatus(`Importing ${query}...`);
+      const res = await fetch("/api/import/gbif", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query, limit: 100 }) });
+      const out = await res.json();
+      $("sourceSelect").value = "curated";
+      await loadList();
+      updateStatus(`+${out.imported ?? 0} ${query}`);
+    });
+    $("clearCacheBtn").addEventListener("click", async () => {
+      await fetch("/api/cache/clear", { method: "POST" });
+      await updateStatus("Cache cleared");
+      if (currentEntry) openEntry(currentEntry.source, currentEntry.id, false);
+    });
+    $("clearCompareBtn").addEventListener("click", () => {
+      pinnedIds = [];
+      $("compareSection").style.display = "none";
+      if (currentEntry?.source === "curated") loadCuratedDossier(currentEntry.id);
+    });
+    $("backBtn").addEventListener("click", () => {
+      if (historyIndex > 0) {
+        historyIndex -= 1;
+        const item = historyStack[historyIndex];
+        $("sourceSelect").value = item.source;
+        openEntry(item.source, item.id, false);
+      }
+    });
+    $("fwdBtn").addEventListener("click", () => {
+      if (historyIndex < historyStack.length - 1) {
+        historyIndex += 1;
+        const item = historyStack[historyIndex];
+        $("sourceSelect").value = item.source;
+        openEntry(item.source, item.id, false);
+      }
+    });
+
+    (async () => {
+      await loadList();
+      if (!currentEntry) openEntry("curated", 7);
+    })();
+  </script>
+</body>
+</html>
